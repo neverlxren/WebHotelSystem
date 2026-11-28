@@ -1,0 +1,100 @@
+@model Booking
+
+<link rel="stylesheet" href="/css/bookingcreate.css" />
+
+@{
+    ViewData["Title"] = "Создание бронирования";
+    Layout = "_Layout";
+}
+
+<main class="register-page">
+    @*<a asp-controller="Booking" asp-action="BookingList" class="back-link">
+        ← Назад к бронированиям
+    </a>
+    *@
+
+    <section class="register-heading">
+        <div>
+            <p class="page-label">НОВОЕ БРОНИРОВАНИЕ</p>
+            <h1>Создание бронирования</h1>
+            <p class="page-description">
+                Укажите апартаменты, гостя и даты проживания.
+            </p>
+        </div>
+
+        <span class="new-client-badge">Новое бронирование</span>
+    </section>
+
+    <section class="register-layout">
+        <form asp-controller="Booking"
+              asp-action="Register"
+              method="post"
+              class="register-form">
+
+            @Html.AntiForgeryToken()
+
+            <div class="form-title">
+                <span class="form-number">01</span>
+                <div>
+                    <h2>Детали проживания</h2>
+                    <p>Данные для оформления бронирования</p>
+                </div>
+            </div>
+
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="register-form-grid">
+                <div class="form-field">
+                    <label asp-for="AppNumb">Номер апартаментов</label>
+                    <input asp-for="AppNumb" type="number" min="1" placeholder="Например, 101" />
+                    <span asp-validation-for="AppNumb" class="text-danger"></span>
+                </div>
+
+                <div class="form-field">
+                    <label asp-for="GuestId">ID гостя</label>
+                    <input asp-for="GuestId" type="number" min="1" placeholder="ID клиента" />
+                    <span asp-validation-for="GuestId" class="text-danger"></span>
+                </div>
+
+                <div class="form-field">
+                    <label asp-for="AmountNights">Количество ночей</label>
+                    <input asp-for="AmountNights" type="number" min="1" placeholder="1" />
+                    <span asp-validation-for="AmountNights" class="text-danger"></span>
+                </div>
+
+                <div class="form-field">
+                    <label asp-for="BookingStart">Дата заезда</label>
+                    <input asp-for="BookingStart" type="date" />
+                    <span asp-validation-for="BookingStart" class="text-danger"></span>
+                </div>
+
+                <div class="form-field">
+                    <label asp-for="BookingEnd">Дата выезда</label>
+                    <input asp-for="BookingEnd" type="date" />
+                    <span asp-validation-for="BookingEnd" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a asp-controller="Booking" asp-action="BookingList" class="cancel-button">
+                    Отмена
+                </a>
+                <button type="submit" class="register-button">
+                    Создать бронирование
+                </button>
+            </div>
+        </form>
+
+        <aside class="register-info-card">
+            <div class="info-icon">✓</div>
+            <p class="info-label">ПОСЛЕ СОЗДАНИЯ</p>
+            <h2>Бронирование появится в списке</h2>
+            <ul class="register-list">
+                <li>Будут сохранены апартаменты и гость.</li>
+                <li>Даты заезда и выезда задают период проживания.</li>
+                <li>Количество ночей хранится в поле AmountNights.</li>
+                <li>Время изменения назначается приложением.</li>
+            </ul>
+        </aside>
+    </section>
+</main>

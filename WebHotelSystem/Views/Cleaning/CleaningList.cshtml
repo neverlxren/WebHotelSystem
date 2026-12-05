@@ -1,13 +1,79 @@
-@*
-@model 
+@model IReadOnlyList<WebHotelSystem.ViewModels.CleaningListItemViewModel>
 
 @{
-    ViewBag.Title = "title";
+    ViewData["Title"] = "Уборки";
     Layout = "_Layout";
 }
 
-<h2>title</h2>
+<link rel="stylesheet" href="~/css/apartmentStyle.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/cleaning.css" asp-append-version="true" />
 
+<main class="page-shell cleaning-page">
+    <header class="topbar">
+        <a class="brand" asp-controller="Home" asp-action="Index">
+            <span class="brand-mark">W</span>
+            <span>WebHotelSystem</span>
+        </a>
+    </header>
 
-<p>@Model.Apartment.AppNumber - @Model.Client.ClientName</p>
-*@
+    <section class="hero">
+        <div>
+            <p class="eyebrow">ОБСЛУЖИВАНИЕ ОТЕЛЯ</p>
+            <h1>Уборки</h1>
+            <p class="subtitle">Записи уборки по апартаментам</p>
+        </div>
+
+        <a class="add-button" asp-action="Create">
+            <span aria-hidden="true">+</span>
+            Добавить уборку
+        </a>
+    </section>
+
+    <section class="summary cleaning-summary">
+        <article>
+            <span class="status-dot cleaning"></span>
+            <div>
+                <strong>@Model.Count</strong>
+                <span>Всего записей</span>
+            </div>
+        </article>
+    </section>
+
+    <section class="apartments-panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Список уборок</h2>
+                <p>Откройте карточку, чтобы просмотреть или изменить запись.</p>
+            </div>
+        </div>
+
+        @if (Model.Count == 0)
+        {
+            <div class="cleaning-empty-state">
+                <h3>Записей пока нет</h3>
+                <p>Добавьте уборку для существующего апартамента.</p>
+                <a class="add-button" asp-action="Create">Создать запись</a>
+            </div>
+        }
+        else
+        {
+            <div class="apartment-grid cleaning-grid">
+                @foreach (var cleaning in Model)
+                {
+                    <a class="room-card cleaning-room-card"
+                       asp-action="Details"
+                       asp-route-id="@cleaning.Id">
+                        <span class="room-number">№@cleaning.AppNumb</span>
+                        <span class="cleaning-status-label">@cleaning.CleaningStatus</span>
+                        <span class="cleaning-room-meta">
+                            Исполнитель: @(string.IsNullOrWhiteSpace(cleaning.RealisedBy) ? "не назначен" : cleaning.RealisedBy)
+                        </span>
+                        <span class="cleaning-room-meta">
+                            Обновлено: @cleaning.UpdatedAt.ToString("dd.MM.yyyy HH:mm")
+                        </span>
+                    </a>
+                }
+            </div>
+        }
+    </section>
+</main>

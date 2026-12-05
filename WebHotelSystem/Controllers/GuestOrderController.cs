@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using WebHotelSystem.Data;
 using WebHotelSystem.Models;
 using WebHotelSystem.ViewModels;
@@ -95,6 +94,7 @@ public class GuestOrderController : Controller
     public async Task<IActionResult> GuestOrderDetails(int? id)
     {
         var order = await _dbContext.GuestOrders
+            .Include(o => o.GuestNavigation)
             .FirstOrDefaultAsync(o => o.Id == id);
 
         if (order == null)
@@ -102,19 +102,78 @@ public class GuestOrderController : Controller
             return NotFound();
         }
 
-        return View(order);
+        return View(ToEditViewModel(order));
     }
 
     [HttpPost]
-    public async Task<IActionResult> UpdateGuestOrder(GuestOrder guestOrder)
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateGuestOrder(GuestOrderEditViewModel model)
     {
-        guestOrder.UpdatedAt = DateTime.Now;
-        _dbContext.GuestOrders.Update(guestOrder);
-        
-       await  _dbContext.SaveChangesAsync();
+        var order = await _dbContext.GuestOrders
+            .Include(o => o.GuestNavigation)
+            .FirstOrDefaultAsync(o => o.Id == model.Id);
 
-       return RedirectToAction(nameof(GuestOrders));
+        if (order == null)
+        {
+            return NotFound();
+        }
+
+        var normalizedStatus = NormalizeOrderStatus(model.OrderStatus);
+        var isValidStatus = normalizedStatus is "New" or "InProgress" or "Completed" or "Cancelled";
+
+        if (!isValidStatus)
+        {
+            ModelState.AddModelError(nameof(model.OrderStatus), "Выберите допустимый статус заявки.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            var viewModel = ToEditViewModel(order);
+            viewModel.RealisedBy = model.RealisedBy;
+
+            if (!isValidStatus)
+            {
+                ModelState.Remove(nameof(model.OrderStatus));
+                ModelState.AddModelError(nameof(model.OrderStatus), "Выберите допустимый статус заявки.");
+            }
+
+            return View(nameof(GuestOrderDetails), viewModel);
+        }
+
+        order.OrderStatus = normalizedStatus;
+        order.RealisedBy = model.RealisedBy?.Trim() ?? string.Empty;
+        order.UpdatedAt = DateTime.Now;
+
+        await _dbContext.SaveChangesAsync();
+
+        return RedirectToAction(nameof(GuestOrderDetails), new { id = order.Id });
+    }
+
+    private static GuestOrderEditViewModel ToEditViewModel(GuestOrder order)
+    {
+        return new GuestOrderEditViewModel
+        {
+            Id = order.Id,
+            AppNumb = order.AppNumb,
+            GuestName = order.GuestNavigation?.ClientName ?? "Не указан",
+            CreatedAt = order.CreatedAt,
+            Description = order.Description,
+            OrderStatus = NormalizeOrderStatus(order.OrderStatus),
+            RealisedBy = order.RealisedBy,
+            UpdatedAt = order.UpdatedAt
+        };
+    }
+
+    private static string NormalizeOrderStatus(string? status)
+    {
+        return status?.Trim().ToLowerInvariant() switch
+        {
+            "new" => "New",
+            "inprogress" => "InProgress",
+            "completed" => "Completed",
+            "cancelled" => "Cancelled",
+            _ => status?.Trim() ?? string.Empty
+        };
     }
 }
 
-    

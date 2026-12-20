@@ -1,0 +1,62 @@
+@model WebHotelSystem.ViewModels.CleaningDetailsViewModel
+
+@{
+    ViewData["Title"] = "Детали уборки";
+    Layout = "_Layout";
+}
+
+<link rel="stylesheet" href="~/css/apartmentdetails.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/cleaning.css" asp-append-version="true" />
+
+<main class="apartment-edit-page cleaning-page">
+    <a asp-action="Index" class="back-link">← Назад к уборкам</a>
+
+    <section class="apartment-edit-heading">
+        <div>
+            <p class="page-label">ЗАПИСЬ УБОРКИ №@Model.Id</p>
+            <h1>Детали уборки</h1>
+            <p class="page-description">Просмотр сведений и обновление записи уборки.</p>
+        </div>
+        <span class="cleaning-status-label">@Model.CleaningStatus</span>
+    </section>
+
+    <section class="cleaning-details-layout">
+        <div class="apartment-edit-form">
+            <div class="form-title">
+                <span class="form-number">01</span>
+                <div>
+                    <h2>Сведения о записи</h2>
+                    <p>Идентификаторы и даты доступны только для просмотра.</p>
+                </div>
+            </div>
+
+            <dl class="cleaning-details-grid">
+                <div>
+                    <dt>Апартамент</dt>
+                    <dd>№@Model.AppNumb</dd>
+                </div>
+                <div>
+                    <dt>Статус уборки</dt>
+                    <dd>@Model.CleaningStatus</dd>
+                </div>
+                <div>
+                    <dt>Исполнитель</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(Model.RealisedBy) ? "Не назначен" : Model.RealisedBy)</dd>
+                </div>
+                <div>
+                    <dt>Создана</dt>
+                    <dd>@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</dd>
+                </div>
+                <div>
+                    <dt>Последнее изменение</dt>
+                    <dd>@Model.UpdatedAt.ToString("dd.MM.yyyy HH:mm")</dd>
+                </div>
+            </dl>
+
+            <div class="form-actions">
+                <a asp-action="Index" class="cancel-button">К списку уборок</a>
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="save-button">Редактировать</a>
+            </div>
+        </div>
+    </section>
+</main>

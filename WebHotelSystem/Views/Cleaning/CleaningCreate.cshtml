@@ -1,0 +1,92 @@
+@model WebHotelSystem.ViewModels.CleaningFormViewModel
+
+@{
+    ViewData["Title"] = "Новая уборка";
+    Layout = "_Layout";
+}
+
+<link rel="stylesheet" href="~/css/apartmentdetails.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/cleaning.css" asp-append-version="true" />
+
+<main class="apartment-edit-page cleaning-page">
+    <a asp-action="Index" class="back-link">← Назад к уборкам</a>
+
+    <section class="apartment-edit-heading">
+        <div>
+            <p class="page-label">НОВАЯ ЗАПИСЬ</p>
+            <h1>Добавить уборку</h1>
+            <p class="page-description">Выберите апартамент и заполните сведения об уборке.</p>
+        </div>
+    </section>
+
+    <section class="cleaning-form-layout">
+        <form asp-action="Create" method="post" class="apartment-edit-form">
+            @Html.AntiForgeryToken()
+
+            <div class="form-title">
+                <span class="form-number">01</span>
+                <div>
+                    <h2>Данные уборки</h2>
+                    <p>Для одного апартамента допускается одна запись.</p>
+                </div>
+            </div>
+
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            @if (Model.AvailableApartments.Count == 0)
+            {
+                <p class="cleaning-empty-state">Нет апартаментов без записи уборки.</p>
+            }
+            else
+            {
+                <div class="cleaning-form-fields">
+                    <div class="form-field">
+                        <label asp-for="AppNumb">Апартамент</label>
+                        <select asp-for="AppNumb" asp-items="Model.AvailableApartments">
+                            <option value="0">Выберите номер</option>
+                        </select>
+                        <span asp-validation-for="AppNumb" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label asp-for="CleaningStatus">Статус уборки</label>
+                        <input asp-for="CleaningStatus" maxlength="32" />
+                        <span class="field-hint">Свободный текст, не более 32 символов.</span>
+                        <span asp-validation-for="CleaningStatus" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label asp-for="RealisedBy">Исполнитель</label>
+                        <input asp-for="RealisedBy" maxlength="32" placeholder="Необязательно" />
+                        <span asp-validation-for="RealisedBy" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <a asp-action="Index" class="cancel-button">Отмена</a>
+                    <button type="submit" class="save-button">Создать запись</button>
+                </div>
+            }
+        </form>
+
+        <aside class="apartment-preview-card">
+            <div class="preview-room-icon">+</div>
+            <p class="preview-label">НОВАЯ УБОРКА</p>
+            <h2>Запись уборки</h2>
+            <div class="preview-data">
+                <div>
+                    <span>Связь с апартаментом</span>
+                    <strong>Обязательна</strong>
+                </div>
+                <div>
+                    <span>Дата создания</span>
+                    <strong>Установится автоматически</strong>
+                </div>
+            </div>
+        </aside>
+    </section>
+</main>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

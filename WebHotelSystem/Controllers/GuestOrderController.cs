@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using WebHotelSystem.Data;
 using WebHotelSystem.Models;
@@ -28,66 +29,74 @@ public class GuestOrderController : Controller
     }
 
     [HttpGet]
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
-        return View("NewOrder", new NewGuestOrderViewModel());
+        var model = new NewGuestOrderViewModel();
+        await PopulateCreateOptionsAsync(model);
+        return View("NewOrder", model);
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(NewGuestOrderViewModel model)
     {
+        model.Description = model.Description?.Trim() ?? string.Empty;
+
+        if (ModelState.IsValid && !await _dbContext.Clients.AnyAsync(c => c.Id == model.ClientId))
+        {
+            ModelState.AddModelError(nameof(model.ClientId), "Выбранный гость не найден.");
+        }
+
+        if (ModelState.IsValid && !await _dbContext.Apartments.AnyAsync(a => a.AppNumber == model.AppNumb))
+        {
+            ModelState.AddModelError(nameof(model.AppNumb), "Выбранный номер не найден.");
+        }
+
         if (!ModelState.IsValid)
         {
+            await PopulateCreateOptionsAsync(model);
             return View("NewOrder", model);
         }
 
-        // чек существует ли квартира
-        var apartmentExists = await _dbContext.Apartments
-            .AnyAsync(a => a.AppNumber == model.AppNumb);
-
-        if (!apartmentExists)
-        {
-            ModelState.AddModelError(nameof(model.AppNumb), "Квартира с таким номером не найдена");
-            return View("NewOrder", model);
-        }
-
-        // ищем существующего гостя по нейму
-        var client = await _dbContext.Clients
-            .FirstOrDefaultAsync(c => c.ClientName == model.ClientName);
-
-        // Если гостя нет — создаём нового
-        if (client is null)
-        {
-            client = new Client
-            {
-                ClientName = model.ClientName,
-                PhoneNumber = "", // TODO: заглушка, т.к. формы заявки не спрашивает телефон
-                Email = "", // TODO: заглушка, т.к. форма заявки не спрашивает email
-                RegStatus = "registred",
-                GuestCount = 1,
-                CreatedAt = DateTime.Now,
-                UpdatedAt = DateTime.Now
-            };
-
-            _dbContext.Clients.Add(client);
-            await _dbContext.SaveChangesAsync(); // сохраняем, чтобы получить client.Id
-        }
-
+        var now = DateTime.Now;
         var order = new GuestOrder
         {
             AppNumb = model.AppNumb,
-            Guest = client.Id,
-            OrderStatus = "new",
+            Guest = model.ClientId,
+            OrderStatus = "New",
             Description = model.Description,
-            RealisedBy = "", // исполнитель ещё не назначен; колонка в БД NOT NULL
-            CreatedAt = DateTime.Now,
-            UpdatedAt = DateTime.Now
+            RealisedBy = "", // исполнитель ещё не назначен
+            CreatedAt = now,
+            UpdatedAt = now
         };
 
         _dbContext.GuestOrders.Add(order);
         await _dbContext.SaveChangesAsync();
 
         return RedirectToAction(nameof(GuestOrders));
+    }
+
+    private async Task PopulateCreateOptionsAsync(NewGuestOrderViewModel model)
+    {
+        model.ClientOptions = await _dbContext.Clients
+            .AsNoTracking()
+            .OrderBy(c => c.ClientName)
+            .Select(c => new SelectListItem
+            {
+                Value = c.Id.ToString(),
+                Text = c.ClientName + " · " + c.PhoneNumber
+            })
+            .ToListAsync();
+
+        model.ApartmentOptions = await _dbContext.Apartments
+            .AsNoTracking()
+            .OrderBy(a => a.AppNumber)
+            .Select(a => new SelectListItem
+            {
+                Value = a.AppNumber.ToString(),
+                Text = "Номер " + a.AppNumber
+            })
+            .ToListAsync();
     }
 
     [HttpGet]

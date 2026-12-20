@@ -1,0 +1,122 @@
+@model WebHotelSystem.ViewModels.BookingFormViewModel
+
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? $"Бронь №{Model.Id}" : "Новая бронь";
+    Layout = "_Layout";
+    var backDate = Model.BookingStart ?? DateTime.Today;
+}
+
+<link rel="stylesheet" href="~/css/apartmentdetails.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/bookings.css" asp-append-version="true" />
+
+<main class="apartment-edit-page booking-form-page">
+    <a asp-action="Index" asp-route-year="@backDate.Year" asp-route-month="@backDate.Month" class="back-link">
+        ← Назад к шахматке
+    </a>
+
+    <section class="apartment-edit-heading">
+        <div>
+            <p class="page-label">@(isEdit ? $"БРОНЬ №{Model.Id}" : "НОВАЯ БРОНЬ")</p>
+            <h1>@(isEdit ? "Редактирование брони" : "Новая бронь")</h1>
+            <p class="page-description">Выберите номер, гостя и даты проживания. Количество ночей считается автоматически.</p>
+        </div>
+    </section>
+
+    <section class="booking-form-layout">
+        <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@(isEdit ? Model.Id : (int?)null)"
+              method="post" class="apartment-edit-form">
+            @Html.AntiForgeryToken()
+
+            <div class="form-title">
+                <span class="form-number">01</span>
+                <div>
+                    <h2>Данные брони</h2>
+                    <p>День выезда одного гостя может быть днём заезда следующего.</p>
+                </div>
+            </div>
+
+            @if (Model.IsLocked)
+            {
+                <p class="booking-locked-note">Бронь завершена — изменить её нельзя.</p>
+            }
+
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="booking-form-fields">
+                <div class="form-field">
+                    <label asp-for="AppNumb">Номер</label>
+                    <select asp-for="AppNumb" asp-items="Model.ApartmentOptions">
+                        <option value="0">Выберите номер</option>
+                    </select>
+                    <span class="field-hint">Неготовые номера недоступны для новых броней.</span>
+                    <span asp-validation-for="AppNumb" class="text-danger"></span>
+                </div>
+
+                <div class="form-field">
+                    <label asp-for="GuestId">Гость</label>
+                    <select asp-for="GuestId" asp-items="Model.GuestOptions">
+                        <option value="">Без гостя (блокировка номера)</option>
+                    </select>
+                    <span class="field-hint">
+                        Гостя нет в списке? <a asp-controller="Client" asp-action="Register">Зарегистрируйте его</a>.
+                    </span>
+                    <span asp-validation-for="GuestId" class="text-danger"></span>
+                </div>
+
+                <div class="form-field">
+                    <label asp-for="BookingStart">Дата заезда</label>
+                    <input asp-for="BookingStart" data-nights-start />
+                    <span asp-validation-for="BookingStart" class="text-danger"></span>
+                </div>
+
+                <div class="form-field">
+                    <label asp-for="BookingEnd">Дата выезда</label>
+                    <input asp-for="BookingEnd" data-nights-end />
+                    <span asp-validation-for="BookingEnd" class="text-danger"></span>
+                </div>
+            </div>
+
+            <p class="booking-nights-preview">Ночей: <strong data-nights-output>—</strong></p>
+
+            <div class="form-actions">
+                <a asp-action="Index" asp-route-year="@backDate.Year" asp-route-month="@backDate.Month" class="cancel-button">Отмена</a>
+                <button type="submit" class="save-button" disabled="@Model.IsLocked">
+                    @(isEdit ? "Сохранить" : "Создать бронь")
+                </button>
+            </div>
+        </form>
+
+        <aside class="apartment-preview-card">
+            <div class="preview-room-icon">@(isEdit ? "✎" : "+")</div>
+            <p class="preview-label">ПРАВИЛА</p>
+            <h2>Бронирование</h2>
+            <div class="preview-data">
+                <div>
+                    <span>Пересечения в одном номере</span>
+                    <strong>Запрещены</strong>
+                </div>
+                <div>
+                    <span>Заезд в прошлом</span>
+                    <strong>Только для уже начавшейся брони</strong>
+                </div>
+                @if (isEdit)
+                {
+                    <div>
+                        <span>Создана</span>
+                        <strong>@Model.CreatedAt?.ToString("dd.MM.yyyy HH:mm")</strong>
+                    </div>
+                    <div>
+                        <span>Изменена</span>
+                        <strong>@Model.UpdatedAt?.ToString("dd.MM.yyyy HH:mm")</strong>
+                    </div>
+                }
+            </div>
+        </aside>
+    </section>
+</main>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/bookings.js" asp-append-version="true"></script>
+}

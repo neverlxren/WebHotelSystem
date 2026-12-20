@@ -1,0 +1,185 @@
+@using System.Globalization
+@model WebHotelSystem.ViewModels.BookingCalendarViewModel
+
+@{
+    ViewData["Title"] = "Бронирования";
+    Layout = "_Layout";
+
+    var ru = CultureInfo.GetCultureInfo("ru-RU");
+    var monthName = ru.DateTimeFormat.GetMonthName(Model.Month);
+    monthName = char.ToUpper(monthName[0], ru) + monthName[1..];
+    var todayIndex = (Model.Today - Model.MonthStart).Days;
+}
+
+<link rel="stylesheet" href="~/css/apartmentStyle.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/bookings.css" asp-append-version="true" />
+
+<main class="page-shell booking-page">
+    <section class="hero">
+        <div>
+            <p class="eyebrow">БРОНИРОВАНИЯ</p>
+            <h1>Шахматка</h1>
+            <p class="subtitle">Занятость номеров по дням. Перетаскивайте плашки, чтобы изменить даты или номер.</p>
+        </div>
+
+        <a class="add-button booking-add-button" asp-action="Create">
+            <span aria-hidden="true">+</span>
+            Новая бронь
+        </a>
+    </section>
+
+    <section class="summary">
+        <article>
+            <span class="status-dot booking-dot-month"></span>
+            <div>
+                <strong>@Model.TotalBookings</strong>
+                <span>Броней в этом месяце</span>
+            </div>
+        </article>
+        <article>
+            <span class="status-dot booking-dot-current"></span>
+            <div>
+                <strong>@Model.GuestsInHouse</strong>
+                <span>Сейчас проживают</span>
+            </div>
+        </article>
+        <article>
+            <span class="status-dot booking-dot-future"></span>
+            <div>
+                <strong>@Model.UpcomingArrivals</strong>
+                <span>Заезды в ближайшие 7 дней</span>
+            </div>
+        </article>
+    </section>
+
+    <section class="apartments-panel booking-panel">
+        <div class="panel-heading booking-panel-heading">
+            <div>
+                <h2>@monthName @Model.Year</h2>
+                <p>Клик по пустой ячейке — новая бронь, клик по плашке — детали.</p>
+            </div>
+
+            <nav class="month-nav" aria-label="Выбор месяца">
+                <a class="month-nav-button" asp-action="Index"
+                   asp-route-year="@Model.PreviousMonth.Year" asp-route-month="@Model.PreviousMonth.Month"
+                   aria-label="Предыдущий месяц">←</a>
+                <a class="month-nav-button month-nav-today" asp-action="Index">Сегодня</a>
+                <a class="month-nav-button" asp-action="Index"
+                   asp-route-year="@Model.NextMonth.Year" asp-route-month="@Model.NextMonth.Month"
+                   aria-label="Следующий месяц">→</a>
+            </nav>
+        </div>
+
+        <ul class="booking-legend">
+            <li><span class="legend-swatch state-future"></span>Будущая</li>
+            <li><span class="legend-swatch state-current"></span>Гость в номере</li>
+            <li><span class="legend-swatch state-past"></span>Завершена</li>
+            <li><span class="legend-swatch no-guest"></span>Без гостя</li>
+            <li><span class="legend-swatch legend-not-ready"></span>Номер не готов</li>
+        </ul>
+
+        @if (Model.Rows.Count == 0)
+        {
+            <div class="booking-empty-state">
+                <h3>Номеров пока нет</h3>
+                <p>Добавьте номер, чтобы начать принимать бронирования.</p>
+                <a class="add-button" asp-controller="Apartment" asp-action="ApartmentCreate">Добавить номер</a>
+            </div>
+        }
+        else
+        {
+            @Html.AntiForgeryToken()
+
+            <div class="booking-board-scroller" data-booking-scroller>
+                <div class="booking-board"
+                     style="--days: @Model.DaysInMonth"
+                     data-booking-board
+                     data-days="@Model.DaysInMonth"
+                     data-month-start="@Model.MonthStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                     data-today-index="@todayIndex"
+                     data-create-url="@Url.Action("Create")"
+                     data-details-url="@Url.Action("Details")"
+                     data-move-url="@Url.Action("Move")">
+
+                    <div class="board-row board-header" aria-hidden="true">
+                        <div class="row-label board-corner">Номер</div>
+                        <div class="row-track header-track">
+                            @for (var i = 0; i < Model.DaysInMonth; i++)
+                            {
+                                var day = Model.MonthStart.AddDays(i);
+                                var isWeekend = day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+                                <div class="day-head @(isWeekend ? "weekend" : "") @(i == todayIndex ? "today" : "") @(day < Model.Today ? "past" : "")">
+                                    <strong>@day.Day</strong>
+                                    <span>@ru.DateTimeFormat.GetShortestDayName(day.DayOfWeek)</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    @foreach (var row in Model.Rows)
+                    {
+                        <div class="board-row @(row.IsReady ? "" : "not-ready")"
+                             data-app-numb="@row.AppNumber"
+                             data-ready="@(row.IsReady ? "true" : "false")">
+                            <div class="row-label">
+                                <span class="row-number">№@row.AppNumber</span>
+                                <span class="row-meta">эт. @row.Floor · @row.Rooms комн.</span>
+                                @if (!row.IsReady)
+                                {
+                                    <span class="row-badge">не готов</span>
+                                }
+                            </div>
+
+                            <div class="row-track">
+                                @for (var i = 0; i < Model.DaysInMonth; i++)
+                                {
+                                    var day = Model.MonthStart.AddDays(i);
+                                    var isWeekend = day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+                                    var canCreate = row.IsReady && day >= Model.Today;
+                                    <div class="day-cell @(isWeekend ? "weekend" : "") @(i == todayIndex ? "today" : "") @(day < Model.Today ? "past" : "") @(canCreate ? "can-create" : "")"
+                                         data-day-index="@i"
+                                         title="@(canCreate ? $"Новая бронь: №{row.AppNumber}, {day:dd.MM.yyyy}" : "")"></div>
+                                }
+
+                                @foreach (var bar in row.Bookings)
+                                {
+                                    var visibleStart = Math.Max(0, bar.StartIndex);
+                                    var visibleEnd = Math.Min(Model.DaysInMonth, bar.EndIndex);
+                                    var nightsLabel = $"{bar.Nights} н.";
+                                    var tooltip = $"Бронь №{bar.Id}: {bar.GuestName ?? "без гостя"}, {bar.BookingStart:dd.MM} – {bar.BookingEnd:dd.MM.yyyy} ({nightsLabel})";
+                                    <div class="booking-bar state-@bar.State @(bar.GuestName == null ? "no-guest" : "") @(bar.IsLocked ? "locked" : "") @(bar.StartIndex < 0 ? "clip-start" : "") @(bar.EndIndex > Model.DaysInMonth ? "clip-end" : "")"
+                                         style="--start: @visibleStart; --span: @(visibleEnd - visibleStart)"
+                                         data-booking-id="@bar.Id"
+                                         data-start-index="@bar.StartIndex"
+                                         data-end-index="@bar.EndIndex"
+                                         data-locked="@(bar.IsLocked ? "true" : "false")"
+                                         role="button"
+                                         tabindex="0"
+                                         title="@tooltip"
+                                         aria-label="@tooltip">
+                                        <span class="bar-handle bar-handle-start" data-handle="start" aria-hidden="true"></span>
+                                        <span class="bar-label">
+                                            <strong>@(bar.GuestName ?? "Без гостя")</strong>
+                                            <em>@nightsLabel</em>
+                                        </span>
+                                        <span class="bar-handle bar-handle-end" data-handle="end" aria-hidden="true"></span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </section>
+</main>
+
+<dialog class="booking-dialog" data-booking-dialog aria-label="Детали брони">
+    <div class="booking-dialog-body" data-booking-dialog-body></div>
+</dialog>
+
+<div class="booking-toast" data-booking-toast role="status" aria-live="polite" hidden></div>
+
+@section Scripts {
+    <script src="~/js/bookings.js" asp-append-version="true"></script>
+}

@@ -7,6 +7,16 @@
 @{
     ViewData["Title"] = "Заявки гостей";
     Layout = "_Layout";
+
+    // Статус в БД может быть в разном регистре ("new" — значение по умолчанию и из API).
+    static string NormalizeStatus(string? status) => status?.Trim().ToLowerInvariant() switch
+    {
+        "new" => "New",
+        "inprogress" => "InProgress",
+        "completed" => "Completed",
+        "cancelled" => "Cancelled",
+        _ => status?.Trim() ?? string.Empty
+    };
 }
 
 <main class="orders-page">
@@ -28,7 +38,7 @@
         <article>
             <span class="summary-dot new-dot"></span>
             <div>
-                <strong>@Model.Count(order => order.OrderStatus == "New")</strong>
+                <strong>@Model.Count(order => NormalizeStatus(order.OrderStatus) == "New")</strong>
                 <span>Новые</span>
             </div>
         </article>
@@ -36,7 +46,7 @@
         <article>
             <span class="summary-dot progress-dot"></span>
             <div>
-                <strong>@Model.Count(order => order.OrderStatus == "InProgress")</strong>
+                <strong>@Model.Count(order => NormalizeStatus(order.OrderStatus) == "InProgress")</strong>
                 <span>В работе</span>
             </div>
         </article>
@@ -44,7 +54,7 @@
         <article>
             <span class="summary-dot completed-dot"></span>
             <div>
-                <strong>@Model.Count(order => order.OrderStatus == "Completed")</strong>
+                <strong>@Model.Count(order => NormalizeStatus(order.OrderStatus) == "Completed")</strong>
                 <span>Выполнено</span>
             </div>
         </article>
@@ -71,7 +81,8 @@
             <div class="orders-grid">
                 @foreach (var order in Model)
                 {
-                    var statusClass = order.OrderStatus switch
+                    var status = NormalizeStatus(order.OrderStatus);
+                    var statusClass = status switch
                     {
                         "Completed" => "completed-status",
                         "InProgress" => "progress-status",
@@ -84,7 +95,7 @@
                             <span class="order-number">Заявка №@order.Id</span>
 
                             <span class="order-status @statusClass">
-                                @order.OrderStatus
+                                @status
                             </span>
                         </div>
 

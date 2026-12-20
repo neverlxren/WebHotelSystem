@@ -37,7 +37,7 @@
 
                 <div>
                     <h2>Данные заявки</h2>
-                    <p>Имя гостя, номер и описание проблемы</p>
+                    <p>Гость, номер и описание проблемы</p>
                 </div>
             </div>
 
@@ -45,23 +45,27 @@
 
             <div class="register-form-grid">
                 <div class="form-field full-width">
-                    <label asp-for="ClientName">Имя гостя</label>
-                    <input asp-for="ClientName" placeholder="Например, Jan Novák" />
-                    <span asp-validation-for="ClientName" class="text-danger"></span>
+                    <label asp-for="ClientId">Гость</label>
+                    <select asp-for="ClientId" asp-items="Model.ClientOptions">
+                        <option value="0">Выберите гостя</option>
+                    </select>
+                    <span asp-validation-for="ClientId" class="text-danger"></span>
                     <small class="field-hint">
-                        Если гостя с таким именем ещё нет в базе — он будет создан автоматически.
+                        Гостя нет в списке? <a asp-controller="Client" asp-action="Register">Зарегистрируйте его</a>.
                     </small>
                 </div>
 
                 <div class="form-field">
                     <label asp-for="AppNumb">Номер</label>
-                    <input asp-for="AppNumb" type="number" min="1" placeholder="204" />
+                    <select asp-for="AppNumb" asp-items="Model.ApartmentOptions">
+                        <option value="0">Выберите номер</option>
+                    </select>
                     <span asp-validation-for="AppNumb" class="text-danger"></span>
                 </div>
 
                 <div class="form-field full-width">
                     <label asp-for="Description">Описание проблемы</label>
-                    <textarea asp-for="Description" rows="5" placeholder="Опишите, что нужно гостю..."></textarea>
+                    <textarea asp-for="Description" rows="5" maxlength="300" placeholder="Опишите, что нужно гостю..."></textarea>
                     <span asp-validation-for="Description" class="text-danger"></span>
                 </div>
             </div>
@@ -87,7 +91,6 @@
                 <li>Заявка получит статус «New».</li>
                 <li>Исполнитель пока не назначен.</li>
                 <li>Заявку можно будет взять в работу позднее.</li>
-                <li>Если гостя не было в базе — он будет создан.</li>
             </ul>
         </aside>
     </section>

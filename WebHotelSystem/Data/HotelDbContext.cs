@@ -69,6 +69,10 @@ public partial class HotelDbContext : DbContext
             entity.Property(e => e.BookingStart)
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("booking_start");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("created_at");
             entity.Property(e => e.GuestId).HasColumnName("guest_id");
             entity.Property(e => e.UpdatedAt)
                 .HasColumnType("timestamp without time zone")

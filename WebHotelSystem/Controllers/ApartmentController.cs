@@ -104,13 +104,13 @@ public class ApartmentController : Controller
     {
         if (!ModelState.IsValid)
         {
-            return View(model);
+            return View(nameof(ApartmentCreate), model);
         }
 
         if (await _dbContext.Apartments.AnyAsync(a => a.AppNumber == model.AppNumber))
         {
             ModelState.AddModelError(nameof(model.AppNumber), "Apartment with this number already exists");
-            return View(model);
+            return View(nameof(ApartmentCreate), model);
         }
 
         var apartment = new Apartment

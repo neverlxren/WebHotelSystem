@@ -17,6 +17,8 @@ public partial class Booking
 
     public DateTime BookingEnd { get; set; }
 
+    public DateTime CreatedAt { get; set; }
+
     public DateTime UpdatedAt { get; set; }
 
     public virtual Apartment AppNumbNavigation { get; set; } = null!;

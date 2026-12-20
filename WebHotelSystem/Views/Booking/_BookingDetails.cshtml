@@ -1,0 +1,85 @@
+@model WebHotelSystem.ViewModels.BookingDetailsViewModel
+
+<div class="booking-details">
+    <header class="booking-details-head">
+        <div>
+            <p class="page-label">БРОНЬ №@Model.Id</p>
+            <h2>Номер @Model.AppNumb</h2>
+        </div>
+        <button type="button" class="dialog-close" data-dialog-close aria-label="Закрыть">×</button>
+    </header>
+
+    @if (Model.IsLocked)
+    {
+        <p class="booking-locked-note">Бронь завершена — изменить её нельзя, можно только удалить.</p>
+    }
+
+    <dl class="booking-details-grid">
+        <div>
+            <dt>Заезд</dt>
+            <dd>@Model.BookingStart.ToString("dd.MM.yyyy")</dd>
+        </div>
+        <div>
+            <dt>Выезд</dt>
+            <dd>@Model.BookingEnd.ToString("dd.MM.yyyy")</dd>
+        </div>
+        <div>
+            <dt>Ночей</dt>
+            <dd>@Model.AmountNights</dd>
+        </div>
+        <div>
+            <dt>Номер</dt>
+            <dd>@Model.AppNumb</dd>
+        </div>
+        <div>
+            <dt>Создана</dt>
+            <dd>@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")</dd>
+        </div>
+        <div>
+            <dt>Изменена</dt>
+            <dd>@Model.UpdatedAt.ToString("dd.MM.yyyy HH:mm")</dd>
+        </div>
+    </dl>
+
+    <section class="booking-guest-card">
+        <p class="page-label">ГОСТЬ</p>
+        @if (Model.GuestId is null)
+        {
+            <p class="booking-guest-empty">Бронь без гостя — номер заблокирован на эти даты.</p>
+        }
+        else
+        {
+            <h3>@Model.GuestName</h3>
+            <dl class="booking-details-grid">
+                <div>
+                    <dt>Телефон</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(Model.GuestPhone) ? "—" : Model.GuestPhone)</dd>
+                </div>
+                <div>
+                    <dt>Email</dt>
+                    <dd>@(string.IsNullOrWhiteSpace(Model.GuestEmail) ? "—" : Model.GuestEmail)</dd>
+                </div>
+                <div>
+                    <dt>Количество гостей</dt>
+                    <dd>@Model.GuestCount</dd>
+                </div>
+            </dl>
+            <a class="booking-link" asp-controller="Client" asp-action="ClientDetails" asp-route-id="@Model.GuestId">
+                Открыть карточку клиента →
+            </a>
+        }
+    </section>
+
+    <footer class="booking-details-actions">
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
+              data-confirm="Удалить бронь №@Model.Id? Это действие нельзя отменить.">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="delete-button">Удалить</button>
+        </form>
+
+        @if (!Model.IsLocked)
+        {
+            <a class="save-button" asp-action="Edit" asp-route-id="@Model.Id">Редактировать</a>
+        }
+    </footer>
+</div>
